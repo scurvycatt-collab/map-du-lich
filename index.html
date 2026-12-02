@@ -1183,7 +1183,7 @@ const haversine = (a,b)=>{const R=6371,t=Math.PI/180,dLa=(b[0]-a[0])*t,dLo=(b[1]
 const STATUS = {ok:{t:'Đi được',c:'ok'},check:{t:'Cần kiểm tra',c:'check'},closed:{t:'Chưa mở cuối T4',c:'closed'}};
 const stars = r => r ? `<span class="rate" title="Điểm đánh giá trên Google Maps">★ ${r.toFixed(1)}</span>` : '';
 
-const S = { route:'A', tab:'route', prep:'flight', place:null, city:null, scen:'mid', pax:2, origin:'HAN', cont:10, start:'2027-04-30', fx:{...FX_DEFAULT}, showAll:true, cats:new Set(Object.keys(CATS)) };
+const S = { route:'A', tab:'route', prep:'flight', place:null, city:null, scen:'mid', pax:6, origin:'HAN', cont:10, start:'2027-04-30', fx:{...FX_DEFAULT}, showAll:true, cats:new Set(Object.keys(CATS)) };
 const startDate = () => { const [y,m,d] = S.start.split('-').map(Number); return new Date(y,m-1,d); };
 
 /* ===== ẢNH: Wikipedia → Wikimedia Commons → nền thay thế ===== */
