@@ -682,11 +682,11 @@ header .sp{flex:1}
 .hstat{display:flex;gap:16px;font-size:12px;opacity:.95}.hstat b{display:block;font-size:14px;color:#fff}.hstat small{opacity:.7;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
 #stage{position:relative;flex:1;min-height:0}
 #map{position:absolute;inset:0;z-index:1}
-#panel{position:absolute;z-index:1100;top:12px;left:12px;bottom:12px;width:440px;max-width:calc(100% - 24px);background:var(--card);border-radius:18px;box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+#panel{position:absolute;z-index:1100;top:12px;left:12px;bottom:12px;width:clamp(460px,44vw,720px);max-width:calc(100% - 24px);background:var(--card);border-radius:18px;box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
 .tabs{display:flex;flex:none;border-bottom:1px solid var(--line);background:var(--sand)}
 .tabs button{flex:1;padding:11px 4px;font-size:12.5px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
 .tabs button.on{color:var(--ink);border-color:var(--terra);background:var(--card)}
-#panel-body{overflow-y:auto;padding:16px 18px 28px;flex:1;scroll-behavior:smooth}
+#panel-body{overflow-y:auto;overflow-x:hidden;min-width:0;padding:16px 18px 28px;flex:1;scroll-behavior:smooth}
 .sec-h h2{font-size:21px;margin-bottom:4px}.muted{color:var(--mut)}small{font-size:11.5px}
 h3{font-size:16px;margin:20px 0 8px}h4.grp{margin:16px 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
 p{margin:6px 0}.tip{background:#fbf3df;border-left:3px solid var(--gold);padding:6px 9px;border-radius:0 8px 8px 0;font-size:12.5px}
@@ -765,6 +765,27 @@ ol.days{list-style:none;margin:10px 0}
   #panel{position:relative;inset:auto;width:auto;max-width:none;flex:1;border-radius:18px 18px 0 0;margin-top:-14px}
   .tabs button{font-size:11.5px}.cgrid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.wrow{grid-template-columns:100px 1fr 80px}.wticks{margin-left:100px;margin-right:80px}.bar-r{grid-template-columns:96px 1fr}
 }
+
+#panel *{min-width:0;box-sizing:border-box}
+#panel img,#panel svg{max-width:100%}
+.tabs button{padding:11px 2px;font-size:12px}
+.min-btn{flex:none!important;width:40px;font-size:18px!important;line-height:1;color:var(--mut)}
+.min-btn:hover{color:var(--terra)}
+#fab{display:none;position:absolute;z-index:1100;top:12px;left:12px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-weight:700;font-size:13px;box-shadow:var(--sh);cursor:pointer}
+body.min #panel{display:none}body.min #fab{display:block}
+.tbl-wrap{overflow-x:auto}
+/* check-in */
+.ck-place{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px;background:#fff}
+.ck-place h3{margin:0 0 2px;font-size:15px}
+.ck-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.ck-grid a{display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--sand)}
+.ck-grid img{width:100%;height:100%;object-fit:cover;display:block}
+.ck-load{width:100%;padding:8px;border-radius:8px;background:var(--sand);font-weight:600;font-size:12.5px}
+.ck-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ck-links a{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--sand);color:var(--ink);text-decoration:none;font-weight:600}
+.ck-links a:hover{background:#f3dccf}
+.ck-note{font-size:11px;color:var(--mut);margin-top:4px}
+@media(min-width:1300px){.ck-grid{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -777,8 +798,9 @@ ol.days{list-style:none;margin:10px 0}
   <div id="stage">
     <div id="map"></div>
     <div id="offline"><b>Đang xem bản đồ offline.</b> Không tải được tile/ảnh bên ngoài trong khung này. Mở file HTML trực tiếp trên trình duyệt có internet để thấy bản đồ chi tiết và ảnh địa điểm.</div>
+    <button id="fab" title="Mở bảng thông tin">🧭 Mở bảng</button>
     <aside id="panel">
-      <nav class="tabs"><button data-t="route" class="on">🧭 Tuyến</button><button data-t="city">📍 Điểm đến</button><button data-t="flight">✈️ Vé bay</button><button data-t="wx">🌤️ Thời tiết</button><button data-t="budget">💰 Budget</button></nav>
+      <nav class="tabs"><button data-t="route" class="on">🧭 Tuyến</button><button data-t="city">📍 Điểm đến</button><button data-t="flight">✈️ Vé bay</button><button data-t="photo">📸 Check-in</button><button data-t="wx">🌤️ Thời tiết</button><button data-t="budget">💰 Budget</button><button id="min-btn" class="min-btn" title="Thu nhỏ bảng" aria-label="Thu nhỏ bảng">—</button></nav>
       <div id="panel-body"></div>
     </aside>
   </div>
@@ -1211,11 +1233,11 @@ function fitRoute(){ const r=ROUTES[S.route]; const b=L.latLngBounds(r.path.map(
 const isNarrow = ()=> window.innerWidth<900;
 
 /* ===== PANEL ===== */
-function setTab(t){ S.tab=t; $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); render(); $('#panel').scrollTop=0; }
+function setTab(t){ S.tab=t; $$('.tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); render(); $('#panel').scrollTop=0; }
 function render(){
-  const f = {route:renderRoute, city:renderCities, flight:renderFlights, wx:renderWeather, budget:renderBudget}[S.tab];
+  const f = {route:renderRoute, city:renderCities, flight:renderFlights, wx:renderWeather, budget:renderBudget, photo:renderCheckin}[S.tab];
   $('#panel-body').innerHTML = f();
-  hydratePhotos($('#panel-body')); bind();
+  hydratePhotos($('#panel-body')); bind(); if(S.tab==='photo') observeCheckin();
   const t = routeBudget(S.route); $('#hdr-budget').textContent = fmtM(t.total)+'/người';
   $('#hdr-days').textContent = ROUTES[S.route].stops.length+' ngày';
 }
@@ -1244,7 +1266,7 @@ const handlers = {
   }
 };
 function openCity(id,fly){
-  S.city=id; S.tab='city'; $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='city'));
+  document.body.classList.remove('min'); S.city=id; S.tab='city'; $$('.tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==='city'));
   buildHubs(); refreshPlaceMarkers(); render(); $('#panel').scrollTop=0;
   if(fly){ const c=CITIES[id]; const pts=[[c.lat,c.lng],...c.places.map(p=>[PLACES[p].lat,PLACES[p].lng])]; map.flyToBounds(L.latLngBounds(pts).pad(.45),{maxZoom:11,duration:.9,paddingTopLeft:isNarrow()?[10,10]:[470,70]}); }
 }
@@ -1426,10 +1448,60 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'
 
 /* ===== KHỞI ĐỘNG ===== */
 window.addEventListener('DOMContentLoaded',()=>{
-  $$('.tabs button').forEach(b=>b.onclick=()=>{ S.city=null; buildHubs(); setTab(b.dataset.t); refreshPlaceMarkers(); });
+  $('#min-btn').onclick=e=>{ e.stopPropagation(); document.body.classList.add('min'); };
+  $('#fab').onclick=()=>document.body.classList.remove('min');
+  $$('.tabs button[data-t]').forEach(b=>b.onclick=()=>{ S.city=null; buildHubs(); setTab(b.dataset.t); refreshPlaceMarkers(); });
   initMap(); drawRoute(); render();
   window.addEventListener('resize',()=>map.invalidateSize());
 });
+
+
+/* ===== TAB CHECK-IN: ảnh thật từ Wikimedia Commons, tải khi cuộn tới (lazy) ===== */
+const CK_CACHE = {};
+async function getCheckin(q){
+  if (CK_CACHE[q]) return CK_CACHE[q];
+  CK_CACHE[q] = (async()=>{
+    try{
+      const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=${encodeURIComponent(q+' filetype:bitmap')}&prop=imageinfo&iiprop=url&iiurlwidth=360`;
+      const ctl=new AbortController(); setTimeout(()=>ctl.abort(),10000);
+      const j = await (await fetch(u,{signal:ctl.signal})).json();
+      return Object.values((j.query||{}).pages||{}).sort((x,y)=>x.index-y.index)
+        .filter(p=>p.imageinfo&&p.imageinfo[0]&&p.imageinfo[0].thumburl)
+        .map(p=>({t:p.imageinfo[0].thumburl, page:p.imageinfo[0].descriptionurl, title:p.title.replace(/^File:/,'')}));
+    }catch(e){ return null; }
+  })();
+  return CK_CACHE[q];
+}
+const CK_TAG = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-zA-Z0-9]/g,'').toLowerCase();
+function renderCheckin(){
+  const ids = Object.keys(PLACES).filter(id=>S.ckCity==null||S.ckCity==='all'||PLACES[id].city===S.ckCity);
+  const sel = S.ckCity||'all';
+  const chips = `<button class="chip ${sel==='all'?'ok':''}" data-act="ckcity" data-v="all">Tất cả</button>`+Object.keys(CITIES).filter(c=>Object.values(PLACES).some(p=>p.city===c)).map(c=>`<button class="chip ${sel===c?'ok':''}" data-act="ckcity" data-v="${c}">${SHORT[c]||c}</button>`).join('');
+  return `<div class="sec-h"><h2>📸 Ảnh check-in</h2><p class="muted">Ảnh thật do du khách và người dân đăng trên Wikimedia Commons, tải khi bạn cuộn tới từng địa điểm. Muốn xem ảnh check-in mới nhất trên mạng xã hội, dùng các nút Google Maps, Instagram, Flickr bên dưới.</p></div>
+  <div style="margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:6px">${chips}</div>`+
+  ids.map(id=>{ const p=PLACES[id]; const tag=CK_TAG(p.en.split(' ')[0]+(p.en.split(' ')[1]||''));
+    return `<section class="ck-place" data-ck="${id}"><h3>${p.n}</h3><small class="muted">${(CITIES[p.city]||{}).n||p.city} · ★ ${p.r}</small>
+      <div class="ck-grid"></div><button class="ck-load" data-act="ckload" data-v="${id}">📷 Xem ảnh check-in</button>
+      <div class="ck-links"><a href="${gmapsPlace(p)}" target="_blank" rel="noopener">Ảnh trên Google Maps ↗</a><a href="https://www.instagram.com/explore/tags/${tag}/" target="_blank" rel="noopener">Instagram ↗</a><a href="https://www.flickr.com/search/?text=${encodeURIComponent(p.en)}" target="_blank" rel="noopener">Flickr ↗</a><a href="${gimages(p.en)}" target="_blank" rel="noopener">Google Ảnh ↗</a></div></section>`; }).join('');
+}
+async function loadCheckin(id){
+  const sec = document.querySelector(`[data-ck="${id}"]`); if(!sec||sec.dataset.done) return; sec.dataset.done='1';
+  const p=PLACES[id], btn=sec.querySelector('.ck-load'), grid=sec.querySelector('.ck-grid');
+  btn.textContent='Đang tải ảnh…';
+  let imgs = await getCheckin(p.wq||p.en); if(imgs&&imgs.length<3) imgs = (imgs||[]).concat(await getCheckin(p.en)||[]);
+  if(!imgs||!imgs.length){ btn.textContent = imgs===null?'Không tải được ảnh (cần internet). Dùng các nút bên dưới.':'Chưa có ảnh trên Commons. Dùng các nút bên dưới.'; sec.dataset.done=''; return; }
+  const seen=new Set(); imgs=imgs.filter(i=>!seen.has(i.t)&&seen.add(i.t)).slice(0,9);
+  grid.innerHTML = imgs.map(i=>`<a href="${i.page}" target="_blank" rel="noopener" title="${i.title.replace(/"/g,'')}"><img loading="lazy" src="${i.t}" alt=""></a>`).join('');
+  btn.remove(); grid.insertAdjacentHTML('afterend','<div class="ck-note">Nguồn: Wikimedia Commons (bấm ảnh để xem tác giả và giấy phép).</div>');
+}
+let ckObs;
+function observeCheckin(){
+  if(ckObs) ckObs.disconnect();
+  if(!('IntersectionObserver' in window)) return;
+  ckObs = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ ckObs.unobserve(e.target); loadCheckin(e.target.dataset.ck); } }),{root:$('#panel-body'),rootMargin:'150px'});
+  $$('[data-ck]').forEach(s=>ckObs.observe(s));
+}
+Object.assign(handlers,{ ckcity(v){ S.ckCity=v; render(); }, ckload(v){ loadCheckin(v); } });
 </script>
 </body>
 </html>
