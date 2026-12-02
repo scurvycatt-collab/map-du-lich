@@ -1286,7 +1286,7 @@ function initMap(){
   esri.addTo(map);
   L.control.layers(base,{}, {position:'topright',collapsed:true}).addTo(map);
   routeLayer = L.layerGroup().addTo(map); placeLayer = L.layerGroup().addTo(map); hubLayer = L.layerGroup().addTo(map);
-  map.on('zoomend', refreshPlaceMarkers); map.on('click',()=>{ locSticky=false; clearLocator(); });
+  map.on('movestart',()=>{MOVING=true;}); map.on('moveend',()=>{MOVING=false;}); map.on('zoomend', refreshPlaceMarkers); map.on('click',()=>{ locSticky=false; clearLocator(); });
   buildHubs(); refreshPlaceMarkers();
 }
 const SHORT={almaty:'Almaty',charyn:'Charyn',saty:'Saty · Kolsai',altynemel:'Altyn-Emel',bishkek:'Bishkek',chonkemin:'Chon-Kemin',cholponata:'Cholpon-Ata',karakol:'Karakol',southshore:'Skazka · Bokonbayevo',songkul:'Song-Kul ✕',astana:'Astana',turkistan:'Turkistan'};
@@ -1353,9 +1353,11 @@ function unhover(){ if(!locSticky) clearLocator(); }
 const bearing=(a,b)=>{ const t=Math.PI/180; return Math.atan2((b[1]-a[1])*Math.cos(((a[0]+b[0])/2)*t), b[0]-a[0])/t; };
 const PB = {tok:0,k:0,playing:false,pts:[],seqM:[],prog:null,veh:null,day:null};
 const roadKm = (a,b)=> Math.round(haversine(a,b)*1.35/10)*10;
+let MOVING=false;
+const whenIdle=()=>new Promise(res=>{ let done=false; const fin=()=>{ if(!done){ done=true; res(); } }; if(!MOVING&&!map._animatingZoom) return fin(); map.once('moveend',()=>setTimeout(fin,80)); setTimeout(fin,2600); });
 const sleep=(ms,tok)=>new Promise(r=>setTimeout(()=>r(tok===PB.tok),ms));
-function fitRoute(){ const r=ROUTES[S.route]; const b=L.latLngBounds(r.path.map(cityLL));
-  map.fitBounds(b.pad(.2),{paddingTopLeft:[panelW()+10,70],paddingBottomRight:[10,isNarrow()?10:100],maxZoom:8,animate:!REDUCED}); }
+function fitRoute(anim=true){ const r=ROUTES[S.route]; const b=L.latLngBounds(r.path.map(cityLL));
+  map.fitBounds(b.pad(.2),{paddingTopLeft:[panelW()+10,70],paddingBottomRight:[10,isNarrow()?10:100],maxZoom:8,animate:anim&&!REDUCED}); }
 function setSeq(i,state){ const m=PB.seqM[i], el=m&&m.getElement(); if(!el) return; const d=el.querySelector('.seq'); if(!d) return; d.classList.remove('future','done'); if(state) d.classList.add(state); }
 function vehIcon(deg){ return L.divIcon({className:'veh-ic',iconSize:[0,0],html:`<div class="veh"><b style="transform:rotate(${deg}deg)">▲</b></div>`}); }
 function posAt(i,f){ const a=PB.pts[i], b=PB.pts[Math.min(i+1,PB.pts.length-1)]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]; }
@@ -1373,8 +1375,8 @@ function drawRoute(){
     L.marker(mid,{interactive:false,keyboard:false,icon:L.divIcon({className:'chev-ic',iconSize:[0,0],html:`<div class="chev" style="--cc:${r.color};transform:rotate(${bearing(a,b)}deg)"><b></b></div>`})}).addTo(routeLayer); }
   PB.seqM=r.path.map((id,i)=>L.marker(PB.pts[i],{interactive:false,keyboard:false,zIndexOffset:900,icon:L.divIcon({className:'seq-ic',iconSize:[22,22],iconAnchor:[-6,30],html:`<div class="seq" style="background:${r.color}">${i+1}</div>`})}).addTo(routeLayer));
   PB.veh=L.marker(PB.pts[0],{interactive:false,keyboard:false,zIndexOffset:1500,icon:vehIcon(n>1?bearing(PB.pts[0],PB.pts[1]):0)}).addTo(routeLayer);
-  buildDots(); idleCaption(); updatePlayBtn(); fitRoute();
-  if(!REDUCED) setTimeout(()=>playRoute({quick:true,intro:true}),450); else PB.prog.setLatLngs(PB.pts);
+  buildDots(); idleCaption(); updatePlayBtn(); fitRoute(false);
+  if(!REDUCED){ const tok=PB.tok; whenIdle().then(()=>setTimeout(()=>{ if(tok===PB.tok) playRoute({quick:true,intro:true}); },300)); } else PB.prog.setLatLngs(PB.pts);
 }
 function buildDots(){
   const r=ROUTES[S.route];
@@ -1402,27 +1404,28 @@ function travel(i,dur,tok){ return new Promise(res=>{ const t0=performance.now()
   const f=clamp((now-t0)/dur,0,1); const e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2; setProgress(i,e); if(f<1) requestAnimationFrame(step); else res(true); }; requestAnimationFrame(step); }); }
 async function flySeg(i,tok){ const b=L.latLngBounds([PB.pts[i],PB.pts[i+1]]).pad(.5);
   const o={paddingTopLeft:[panelW()+20,90],paddingBottomRight:[20,120],maxZoom:9};
-  if(REDUCED){ map.fitBounds(b,{...o,animate:false}); return true; } map.flyToBounds(b,{...o,duration:1.1}); return sleep(1200,tok); }
+  if(REDUCED){ map.fitBounds(b,{...o,animate:false}); return true; } map.flyToBounds(b,{...o,duration:1.3}); return sleep(1450,tok); }
 async function playRoute(o={}){
   const tok=++PB.tok; const n=PB.pts.length; if(n<2) return;
   PB.intro=!!o.intro; let from = o.from ?? (PB.k>=n-1?0:PB.k); PB.playing=true; if(!o.intro) PB.hasPlayed=true; updatePlayBtn();
+  if(!o.quick){ await whenIdle(); if(tok!==PB.tok) return; }
   if(from===0){ PB.seqM.forEach((_,i)=>setSeq(i,'future')); }
   setSeq(from,'done'); setProgress(from,0); markDots(from);
-  if(!o.quick){ clearLocator(); if(from===0){ fitRoute(); await sleep(REDUCED?0:700,tok); if(tok!==PB.tok) return; } }
+  if(!o.quick){ clearLocator(); if(from===0){ fitRoute(); await sleep(REDUCED?0:850,tok); if(tok!==PB.tok) return; } }
   for(let i=from;i<n-1;i++){
     if(tok!==PB.tok) return; PB.k=i; segCaption(i); markDay(i);
-    if(!o.quick){ if(!(await flySeg(i,tok))) return; if(!(await sleep(REDUCED?0:200,tok))) return; }
-    const ok=await travel(i, o.quick?(REDUCED?1:420):(REDUCED?300:2400), tok); if(!ok) return;
+    if(!o.quick){ if(!(await flySeg(i,tok))) return; await whenIdle(); if(tok!==PB.tok) return; if(!(await sleep(REDUCED?0:240,tok))) return; }
+    const ok=await travel(i, o.quick?(REDUCED?1:500):(REDUCED?360:2900), tok); if(!ok) return;
     PB.k=i+1; setSeq(i+1,'done'); markDots(i+1);
-    if(!o.quick){ stopCaption(i+1); if(!(await sleep(REDUCED?0:500,tok))) return; }
+    if(!o.quick){ stopCaption(i+1); if(!(await sleep(REDUCED?0:600,tok))) return; }
   }
   if(tok===PB.tok){ PB.playing=false; PB.intro=false; PB.k=n-1; markDay(n-1); if(o.quick){ idleCaption(); PB.k=0; markDots(-1); PB.day=null; applyDayActive(); } else { const r=ROUTES[S.route];
       const km=r.path.slice(1).reduce((a,id,i)=>a+roadKm(PB.pts[i],PB.pts[i+1]),0); setCap(`Đã đến ${nm(r.path[n-1])}`,`Tổng khoảng ${fmtN(km)} km đường bộ (ước tính)`); fitRoute(); }
     updatePlayBtn(); }
 }
 function togglePlay(){ if(PB.playing&&!PB.intro){ PB.tok++; PB.playing=false; updatePlayBtn(); return; } playRoute({camera:true,from:(PB.intro||PB.k>=PB.pts.length-1)?0:PB.k}); }
-function jumpTo(k){
-  PB.tok++; PB.playing=false; PB.k=k; PB.hasPlayed=true; const r=ROUTES[S.route];
+async function jumpTo(k){
+  const tk=++PB.tok; PB.playing=false; PB.k=k; PB.hasPlayed=true; const r=ROUTES[S.route]; await whenIdle(); if(tk!==PB.tok) return;
   PB.seqM.forEach((_,i)=>setSeq(i,i<=k?'done':'future')); setProgress(k,0); markDots(k); stopCaption(k); markDay(k); updatePlayBtn();
   const ll=PB.pts[k]; showLocator(ll,`${k+1}. ${nm(r.path[k])}`,true); flyToOffset(ll,Math.max(8,Math.min(map.getZoom(),9)));
 }
