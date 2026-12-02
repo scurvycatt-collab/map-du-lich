@@ -1143,13 +1143,13 @@ function initMap(){
     L.marker([la,lo],{pane:'geo',interactive:false,icon:L.divIcon({className:'cty-label',html:n})}).addTo(map));
   const web = /^https?:$/.test(location.protocol);
   const opt={maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin'};
-  const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{...opt,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'});
+  const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{...opt,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'});
   const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{...opt,attribution:'Tiles © Esri'});
   const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{...opt,attribution:'Tiles © Esri — Topo'});
-  const base={'Bản đồ đường (Carto)':carto,'Bản đồ đường (Esri)':esri,'Địa hình (Esri Topo)':topo};
+  const base={'Bản đồ đường (Esri)':esri,'Bản đồ sáng (Carto)':carto,'Địa hình (Esri Topo)':topo};
   if(web){ base['OpenStreetMap']=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',opt); }
   let errs=0; Object.values(base).forEach(t=>t.on('tileerror',e=>{ e.tile.style.visibility='hidden'; if(++errs===4) $('#offline').classList.add('on'); }));
-  carto.addTo(map);
+  esri.addTo(map);
   L.control.layers(base,{}, {position:'topright',collapsed:true}).addTo(map);
   routeLayer = L.layerGroup().addTo(map); placeLayer = L.layerGroup().addTo(map); hubLayer = L.layerGroup().addTo(map);
   map.on('zoomend', refreshPlaceMarkers);
